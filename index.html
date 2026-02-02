@@ -1,0 +1,1938 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>oscillations_simulator</title>
+  <style>
+    :root{
+      --bg:#f7f7fb;
+      --card:#ffffff;
+      --text:#1b1f2a;
+      --muted:#5b6475;
+      --line:#d9deea;
+      --accent:#1e6cff;
+      --accent2:#ff3b6a;
+      --good:#1a9a4a;
+      --bad:#c0392b;
+      --shadow: 0 10px 25px rgba(15, 30, 60, 0.08);
+      --radius:14px;
+      --pad:14px;
+      --btn:#eef2ff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background:linear-gradient(180deg, #fafafe, var(--bg));
+    }
+    header{
+      position:sticky;
+      top:0;
+      z-index:5;
+      background:rgba(250,250,254,0.92);
+      backdrop-filter:saturate(1.2) blur(10px);
+      border-bottom:1px solid var(--line);
+    }
+    .headerInner{
+      max-width:1200px;
+      margin:0 auto;
+      padding:10px 14px;
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .title{
+      display:flex;
+      align-items:baseline;
+      gap:10px;
+      min-width:280px;
+    }
+    .title h1{
+      font-size:16px;
+      margin:0;
+      letter-spacing:0.2px;
+    }
+    .title .sub{
+      font-size:12px;
+      color:var(--muted);
+    }
+    .tabs{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    .tabBtn{
+      border:1px solid var(--line);
+      background:var(--card);
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:13px;
+      cursor:pointer;
+      box-shadow:0 2px 8px rgba(0,0,0,0.04);
+      user-select:none;
+    }
+    .tabBtn.active{
+      border-color:rgba(30,108,255,0.35);
+      background:rgba(30,108,255,0.10);
+      color:#0f3aa6;
+      font-weight:600;
+    }
+
+    .app{
+      max-width:1200px;
+      margin:14px auto 40px;
+      padding:0 14px;
+      display:grid;
+      grid-template-columns: 320px 1fr 360px;
+      gap:14px;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .app{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .cardHeader{
+      padding:12px 14px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .cardHeader h2{
+      font-size:14px;
+      margin:0;
+    }
+    .pill{
+      font-size:12px;
+      padding:4px 10px;
+      border-radius:999px;
+      background:rgba(0,0,0,0.04);
+      color:var(--muted);
+      border:1px solid rgba(0,0,0,0.05);
+      white-space:nowrap;
+    }
+    .cardBody{
+      padding:14px;
+    }
+
+    /* Controls */
+    .controlGroup{
+      border:1px solid rgba(0,0,0,0.06);
+      border-radius:12px;
+      padding:12px;
+      margin-bottom:12px;
+      background:linear-gradient(180deg, #fff, #fbfcff);
+    }
+    .controlGroup h3{
+      margin:0 0 10px;
+      font-size:13px;
+      color:#1f2a44;
+    }
+    label{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:baseline;
+      font-size:12px;
+      color:var(--muted);
+      margin:8px 0 6px;
+    }
+    .val{
+      font-variant-numeric: tabular-nums;
+      color:#2c3448;
+      font-weight:600;
+    }
+    input[type="range"]{
+      width:100%;
+      accent-color: var(--accent);
+      cursor:pointer;
+    }
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .row .grow{ flex:1; }
+    .seg{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+      font-size:12px;
+      color:var(--muted);
+      margin-top:6px;
+    }
+    .seg input{ transform: translateY(1px); }
+    .btnRow{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    button{
+      border:1px solid var(--line);
+      background:var(--btn);
+      padding:8px 10px;
+      border-radius:12px;
+      cursor:pointer;
+      font-size:13px;
+      user-select:none;
+    }
+    button.primary{
+      background:rgba(30,108,255,0.12);
+      border-color:rgba(30,108,255,0.30);
+      color:#0f3aa6;
+      font-weight:600;
+    }
+    button.danger{
+      background:rgba(255,59,106,0.10);
+      border-color:rgba(255,59,106,0.25);
+      color:#8a1632;
+      font-weight:600;
+    }
+    button:active{ transform: translateY(1px); }
+    button:disabled{
+      opacity:0.55;
+      cursor:not-allowed;
+      transform:none;
+    }
+
+    .readouts{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:8px;
+      margin-top:10px;
+    }
+    .ro{
+      border:1px solid rgba(0,0,0,0.06);
+      background:#fbfcff;
+      border-radius:12px;
+      padding:8px 10px;
+      font-size:12px;
+      color:var(--muted);
+    }
+    .ro b{
+      display:block;
+      color:#27314a;
+      font-size:13px;
+      margin-top:3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .note{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+      margin-top:8px;
+    }
+    .mini{
+      font-size:11px;
+      color:var(--muted);
+    }
+
+    /* Canvases */
+    .canvasWrap{
+      padding:12px;
+    }
+    .canvasBox{
+      border:1px solid var(--line);
+      border-radius:12px;
+      overflow:hidden;
+      background:linear-gradient(180deg, #ffffff, #f4f7ff);
+      position:relative;
+      touch-action:none; /* important for iOS */
+    }
+    canvas{
+      display:block;
+      width:100%;
+      height:auto;
+    }
+    .overlay{
+      position:absolute;
+      left:10px;
+      top:10px;
+      right:10px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:flex-start;
+      pointer-events:none;
+    }
+    .badge{
+      background:rgba(255,255,255,0.75);
+      border:1px solid rgba(0,0,0,0.08);
+      border-radius:999px;
+      padding:4px 10px;
+      font-size:12px;
+      color:#2c3448;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Theory (details) */
+    details{
+      border:1px solid rgba(0,0,0,0.06);
+      border-radius:12px;
+      padding:10px 12px;
+      background:#fbfcff;
+      margin-top:10px;
+    }
+    summary{
+      cursor:pointer;
+      font-weight:650;
+      color:#25304a;
+      font-size:13px;
+      outline:none;
+    }
+    details p, details ul{
+      margin:8px 0 0;
+      color:var(--muted);
+      font-size:12.5px;
+      line-height:1.45;
+    }
+    ul{ padding-left:18px; }
+
+    /* Tasks */
+    .q{
+      border:1px solid rgba(0,0,0,0.06);
+      border-radius:12px;
+      padding:10px 12px;
+      background:#fbfcff;
+      margin-top:10px;
+    }
+    .q h4{
+      margin:0 0 6px;
+      font-size:13px;
+      color:#25304a;
+    }
+    .q .p{
+      margin:0 0 8px;
+      font-size:12.5px;
+      color:var(--muted);
+      line-height:1.4;
+    }
+    .q input[type="text"], .q input[type="number"]{
+      width:100%;
+      padding:8px 10px;
+      border-radius:10px;
+      border:1px solid var(--line);
+      font-size:13px;
+      font-variant-numeric: tabular-nums;
+      background:#fff;
+    }
+    .q .opts{
+      display:grid;
+      gap:6px;
+      margin:6px 0 10px;
+      font-size:12.5px;
+      color:var(--muted);
+    }
+    .q .fb{
+      margin-top:8px;
+      font-size:12.5px;
+      font-weight:650;
+    }
+    .fb.good{ color:var(--good); }
+    .fb.bad{ color:var(--bad); }
+
+    footer{
+      max-width:1200px;
+      margin:0 auto;
+      padding:0 14px 30px;
+      color:var(--muted);
+      font-size:12px;
+      text-align:center;
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="headerInner">
+    <div class="title">
+      <h1>Симулятор механических колебаний</h1>
+      <div class="sub">9 класс · амплитуда, период, частота, ω, фаза · свободные и вынужденные</div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Режимы">
+      <div class="tabBtn active" data-mode="free" role="tab" aria-selected="true">Свободные колебания</div>
+      <div class="tabBtn" data-mode="forced" role="tab" aria-selected="false">Вынужденные колебания</div>
+      <div class="tabBtn" data-mode="compare" role="tab" aria-selected="false">Сравнение</div>
+    </div>
+  </div>
+</header>
+
+<main class="app">
+  <!-- LEFT: Controls -->
+  <section class="card" id="controlsCard">
+    <div class="cardHeader">
+      <h2>Управление</h2>
+      <span class="pill" id="modePill">Режим: свободные</span>
+    </div>
+    <div class="cardBody">
+      <div class="controlGroup">
+        <h3>Параметры колебаний</h3>
+
+        <label>
+          Амплитуда A <span class="mini">(м)</span>
+          <span class="val" id="AVal">0.20 м</span>
+        </label>
+        <input id="amp" type="range" min="0" max="0.30" step="0.005" value="0.20" />
+
+        <div class="seg">
+          <b style="color:#2c3448">Ввод через:</b>
+          <label style="margin:0"><input type="radio" name="inputMode" value="T" checked> период T</label>
+          <label style="margin:0"><input type="radio" name="inputMode" value="nu"> частоту ν</label>
+        </div>
+
+        <div id="periodBox">
+          <label>
+            Период T <span class="mini">(с)</span>
+            <span class="val" id="TVal">1.00 с</span>
+          </label>
+          <input id="period" type="range" min="0.2" max="5" step="0.01" value="1.00" />
+        </div>
+
+        <div id="freqBox" style="display:none">
+          <label>
+            Частота ν <span class="mini">(Гц)</span>
+            <span class="val" id="nuVal">1.00 Гц</span>
+          </label>
+          <input id="freq" type="range" min="0.2" max="5" step="0.01" value="1.00" />
+        </div>
+
+        <label>
+          Начальная фаза φ₀ <span class="mini">(рад)</span>
+          <span class="val" id="phi0Val">0.00 рад</span>
+        </label>
+        <input id="phi0" type="range" min="0" max="6.283185307179586" step="0.01" value="0" />
+
+        <div class="readouts">
+          <div class="ro">Частота ν<b id="roNu">1.00 Гц</b></div>
+          <div class="ro">Циклическая ω<b id="roOmega">6.28 рад/с</b></div>
+          <div class="ro">Фаза φ(t)<b id="roPhi">0.00 рад</b></div>
+          <div class="ro">Время t<b id="roTime">0.00 с</b></div>
+        </div>
+
+        <div class="note">
+          Формулы: <b>x(t)=A sin(ωt+φ₀)</b>, <b>ν=1/T</b>, <b>ω=2πν=2π/T</b>, <b>φ(t)=ωt+φ₀</b>.
+        </div>
+      </div>
+
+      <div class="controlGroup" id="forcedGroup">
+        <h3>Вынужденные колебания</h3>
+
+        <label>
+          Частота воздействия ν<sub>вын</sub> <span class="mini">(Гц)</span>
+          <span class="val" id="nuDriveVal">1.00 Гц</span>
+        </label>
+        <input id="nuDrive" type="range" min="0.2" max="5" step="0.01" value="1.00" />
+
+        <label>
+          Амплитуда воздействия f₀ <span class="mini">(м/с²)</span>
+          <span class="val" id="f0Val">3.00 м/с²</span>
+        </label>
+        <input id="f0" type="range" min="0" max="10" step="0.05" value="3.00" />
+
+        <label>
+          Затухание β <span class="mini">(1/с)</span>
+          <span class="val" id="betaVal">0.10 1/с</span>
+        </label>
+        <input id="beta" type="range" min="0" max="1" step="0.01" value="0.10" />
+
+        <div class="note">
+          Модель: <b>x'' + 2βx' + ω₀²x = f₀ sin(Ωt)</b>, где Ω = 2πν<sub>вын</sub>, ω₀ = 2π/T.
+          Численное решение: <b>Euler–Cromer</b> (v→x).
+        </div>
+      </div>
+
+      <div class="controlGroup">
+        <h3>Запуск</h3>
+        <div class="btnRow">
+          <button class="primary" id="btnStart">Старт</button>
+          <button id="btnPause" disabled>Пауза</button>
+          <button class="danger" id="btnReset">Сброс</button>
+        </div>
+        <div class="btnRow" style="margin-top:8px">
+          <button id="btnSlow">Медленно ×0.5</button>
+          <button id="btnNormal" class="primary">×1</button>
+          <button id="btnFast">Быстро ×2</button>
+        </div>
+        <div class="note" id="speedNote">Скорость времени: ×1</div>
+      </div>
+
+      <div class="controlGroup">
+        <h3>Измерения (9.5.1.2)</h3>
+
+        <div class="seg" style="margin-top:0">
+          <b style="color:#2c3448">Что измеряем:</b>
+          <label style="margin:0"><input type="radio" name="measTarget" value="auto" checked> текущий режим</label>
+          <label style="margin:0"><input type="radio" name="measTarget" value="free"> свободные</label>
+          <label style="margin:0"><input type="radio" name="measTarget" value="forced"> вынужденные</label>
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <div class="grow">
+            <label style="margin:0 0 6px">
+              Число колебаний N
+              <span class="val" id="NVal">10</span>
+            </label>
+            <div class="seg" style="margin-top:0">
+              <label style="margin:0"><input type="radio" name="N" value="10" checked> 10</label>
+              <label style="margin:0"><input type="radio" name="N" value="20"> 20</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="btnRow">
+          <button id="btnMeasStart">Измерить период (авто)</button>
+          <button id="btnMeasMark" disabled>Отметить колебание (вручную)</button>
+          <button id="btnMeasStop" disabled>Стоп измерения</button>
+        </div>
+
+        <div class="readouts">
+          <div class="ro">t<sub>N</sub><b id="meas_tN">—</b></div>
+          <div class="ro">T = t<sub>N</sub>/N<b id="meas_T">—</b></div>
+          <div class="ro">ν = 1/T<b id="meas_nu">—</b></div>
+          <div class="ro">Амплитуда A<b id="meas_A">0.20 м</b></div>
+        </div>
+
+        <div class="note">
+          Советы: для точности берите <b>N=10–20</b>. Амплитуда A — расстояние от равновесия до крайнего положения.
+        </div>
+      </div>
+
+      <div class="controlGroup">
+        <h3>Теория (подсказки)</h3>
+
+        <details>
+          <summary>Что такое колебания и периодическое движение</summary>
+          <p>
+            <b>Периодическое движение</b> — движение, которое повторяется через одинаковые промежутки времени.
+            <b>Механические колебания</b> — периодическое движение около положения равновесия, когда тело
+            по очереди отклоняется в разные стороны.
+          </p>
+          <ul>
+            <li>качели во дворе</li>
+            <li>маятник часов</li>
+            <li>струна гитары</li>
+            <li>линейка, отклонённая и отпущенная</li>
+          </ul>
+        </details>
+
+        <details>
+          <summary>Свободные и вынужденные колебания (9.5.1.1)</summary>
+          <p>
+            <b>Свободные</b> происходят за счёт первоначального запаса энергии (без дальнейших внешних воздействий).
+            <br/>Примеры: качели, которые один раз толкнули; груз на пружине, который растянули и отпустили; струна, по которой ударили.
+          </p>
+          <p>
+            <b>Вынужденные</b> возникают, потому что на систему периодически действует внешняя сила.
+            <br/>Примеры: качели постоянно подталкивают; вибрация стола от двигателя; колебания здания от работы компрессора/метро.
+          </p>
+        </details>
+
+        <details>
+          <summary>Основные величины: A, T, ν, ω, φ (9.5.1.2–9.5.1.3)</summary>
+          <p>
+            <b>Амплитуда A</b> — максимальное отклонение от равновесия (м).<br/>
+            <b>Период T</b> — время одного полного колебания (с).<br/>
+            <b>Частота ν</b> — число колебаний в 1 секунду (Гц), ν=1/T.<br/>
+            <b>Циклическая частота ω</b> — ω=2πν=2π/T (рад/с).<br/>
+            <b>Фаза φ</b> показывает этап колебания: φ(t)=ωt+φ₀ (рад).
+          </p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CENTER: Animation -->
+  <section class="card">
+    <div class="cardHeader">
+      <h2>Анимация: груз на пружине</h2>
+      <span class="pill" id="xPill">x = 0.00 м</span>
+    </div>
+    <div class="canvasWrap">
+      <div class="canvasBox" id="animBox">
+        <div class="overlay">
+          <div class="badge" id="badge1">Свободные: x = 0.00 м</div>
+          <div class="badge" id="badge2" style="display:none">Вынужденные: x = 0.00 м</div>
+        </div>
+        <canvas id="animCanvas"></canvas>
+      </div>
+      <div class="note">
+        Пунктирная линия — <b>положение равновесия</b>. Стрелка — текущее отклонение <b>x</b>.
+        В вынужденном режиме рядом видна стрелка внешней силы (периодическое воздействие).
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: Graphs + Tasks -->
+  <section class="card">
+    <div class="cardHeader">
+      <h2>Графики и задания</h2>
+      <span class="pill">окно 15 с</span>
+    </div>
+    <div class="cardBody">
+      <div class="controlGroup" style="margin-bottom:12px">
+        <h3>График x(t)</h3>
+        <div class="canvasBox" id="graphBox" style="background:#fff; touch-action:none">
+          <canvas id="graphCanvas"></canvas>
+        </div>
+        <div class="note">
+          Линии A и −A показывают амплитуду. Вертикальные метки через T помогают “увидеть” период.
+          В режиме “Сравнение” отображаются две кривые: свободные и вынужденные.
+        </div>
+      </div>
+
+      <div class="controlGroup">
+        <h3>Фаза (фазор)</h3>
+        <div class="canvasBox" id="phaseBox" style="background:#fff; touch-action:none">
+          <canvas id="phaseCanvas"></canvas>
+        </div>
+        <div class="note">
+          Угол на круге соответствует фазе: <b>φ(t)=ωt+φ₀</b>.
+          В сравнении дополнительно показывается фаза внешнего воздействия (Ωt).
+        </div>
+      </div>
+
+      <div class="controlGroup" style="margin-top:12px">
+        <h3>Контрольные мини-задания (по Блуму)</h3>
+
+        <div class="q" id="q1">
+          <h4>1) Понимание</h4>
+          <p class="p">Качели один раз оттолкнули и дальше не толкают. Это…</p>
+          <div class="opts">
+            <label style="justify-content:flex-start; gap:8px; margin:0"><input type="radio" name="q1opt" value="free"> свободные колебания</label>
+            <label style="justify-content:flex-start; gap:8px; margin:0"><input type="radio" name="q1opt" value="forced"> вынужденные колебания</label>
+          </div>
+          <button data-check="q1">Проверить</button>
+          <div class="fb" id="q1fb"></div>
+        </div>
+
+        <div class="q" id="q2">
+          <h4>2) Понимание</h4>
+          <p class="p">Стол вибрирует из-за работающего двигателя рядом. Это…</p>
+          <div class="opts">
+            <label style="justify-content:flex-start; gap:8px; margin:0"><input type="radio" name="q2opt" value="free"> свободные колебания</label>
+            <label style="justify-content:flex-start; gap:8px; margin:0"><input type="radio" name="q2opt" value="forced"> вынужденные колебания</label>
+          </div>
+          <button data-check="q2">Проверить</button>
+          <div class="fb" id="q2fb"></div>
+        </div>
+
+        <div class="q" id="q3">
+          <h4>3) Применение</h4>
+          <p class="p">По текущему периоду <b>T</b> вычислите <b>ν</b> и <b>ω</b>. (Подсказка: ν=1/T, ω=2π/T)</p>
+          <div class="row">
+            <div class="grow">
+              <label>Ваше ν (Гц)</label>
+              <input type="number" step="0.01" id="q3_nu" placeholder="например, 2.50">
+            </div>
+            <div class="grow">
+              <label>Ваше ω (рад/с)</label>
+              <input type="number" step="0.01" id="q3_omega" placeholder="например, 15.70">
+            </div>
+          </div>
+          <button data-check="q3">Проверить</button>
+          <div class="fb" id="q3fb"></div>
+        </div>
+
+        <div class="q" id="q4">
+          <h4>4) Применение</h4>
+          <p class="p">По текущей частоте <b>ν</b> вычислите <b>T</b> и <b>ω</b>. (T=1/ν, ω=2πν)</p>
+          <div class="row">
+            <div class="grow">
+              <label>Ваше T (с)</label>
+              <input type="number" step="0.01" id="q4_T" placeholder="например, 0.40">
+            </div>
+            <div class="grow">
+              <label>Ваше ω (рад/с)</label>
+              <input type="number" step="0.01" id="q4_omega" placeholder="например, 3.14">
+            </div>
+          </div>
+          <button data-check="q4">Проверить</button>
+          <div class="fb" id="q4fb"></div>
+        </div>
+
+        <div class="q" id="q5">
+          <h4>5) Анализ</h4>
+          <p class="p">Если увеличить <b>ω</b> при фиксированном <b>A</b>, как изменится график x(t)?</p>
+          <div class="opts">
+            <label style="justify-content:flex-start; gap:8px; margin:0"><input type="radio" name="q5opt" value="slower"> колебания станут медленнее, период увеличится</label>
+            <label style="justify-content:flex-start; gap:8px; margin:0"><input type="radio" name="q5opt" value="faster"> колебания станут быстрее, период уменьшится, A не изменится</label>
+            <label style="justify-content:flex-start; gap:8px; margin:0"><input type="radio" name="q5opt" value="amp"> амплитуда обязательно увеличится</label>
+          </div>
+          <button data-check="q5">Проверить</button>
+          <div class="fb" id="q5fb"></div>
+        </div>
+
+        <div class="q" id="q6">
+          <h4>6) Эксперимент</h4>
+          <p class="p">Измерьте период при N=10 (кнопка “Измерить период”) и впишите измеренный T. Сравните с заданным.</p>
+          <div class="row">
+            <div class="grow">
+              <label>Ваш измеренный T (с)</label>
+              <input type="number" step="0.001" id="q6_T" placeholder="например, 1.002">
+            </div>
+            <div style="min-width:160px">
+              <label>&nbsp;</label>
+              <button id="btnPasteMeasured" type="button">Вставить измеренный</button>
+            </div>
+          </div>
+          <button data-check="q6">Проверить</button>
+          <div class="fb" id="q6fb"></div>
+        </div>
+
+        <div class="note" style="margin-top:10px">
+          Чтобы задания 3–4 были “честными”, сначала выставьте свои значения T/ν слева.
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Сделано для 9 класса. ЦО: 9.5.1.1, 9.5.1.2, 9.5.1.3
+</footer>
+
+<script>
+/*
+  ===========================
+  ОСНОВНЫЕ ИДЕИ (КОММЕНТАРИИ)
+  ===========================
+  1) Свободные колебания считаем по формуле:
+     x_free(t) = A * sin(ω t + φ0)
+     где ω = 2π/T, ν = 1/T, φ(t)=ωt+φ0
+
+  2) Вынужденные колебания считаем численно (Euler–Cromer):
+     x'' + 2β x' + ω0^2 x = f0 sin(Ω t)
+
+     Пусть v = x'
+     a = f0 sin(Ω t) - 2β v - ω0^2 x
+     v ← v + a dt
+     x ← x + v dt
+
+  3) График x(t): храним историю последних WINDOW секунд.
+  4) Фаза: показываем фазор (круг). Для свободных: φ=ωt+φ0.
+     В сравнении дополнительно показываем фазу воздействия: φ_drive = Ω t.
+*/
+
+(() => {
+  // ---------- Helpers ----------
+  const TAU = Math.PI * 2;
+
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+  function fmt(v, digits=2){ return Number(v).toFixed(digits); }
+  function fmtSmart(v){
+    const a = Math.abs(v);
+    if (a >= 10) return fmt(v, 1);
+    if (a >= 1) return fmt(v, 2);
+    return fmt(v, 3);
+  }
+
+  function setText(id, s){ document.getElementById(id).textContent = s; }
+
+  function getChecked(name){
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : null;
+  }
+
+  function DPR(){ return Math.max(1, Math.min(3, window.devicePixelRatio || 1)); }
+
+  function resizeCanvasToBox(canvas, box, targetH){
+    // box: DOM element that defines width
+    const dpr = DPR();
+    const wCss = Math.max(240, box.getBoundingClientRect().width);
+    const hCss = targetH;
+    canvas.style.width = wCss + "px";
+    canvas.style.height = hCss + "px";
+    canvas.width = Math.floor(wCss * dpr);
+    canvas.height = Math.floor(hCss * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { wCss, hCss };
+  }
+
+  // ---------- DOM ----------
+  const tabs = [...document.querySelectorAll(".tabBtn")];
+  const modePill = document.getElementById("modePill");
+
+  const amp = document.getElementById("amp");
+  const period = document.getElementById("period");
+  const freq = document.getElementById("freq");
+  const phi0 = document.getElementById("phi0");
+
+  const periodBox = document.getElementById("periodBox");
+  const freqBox = document.getElementById("freqBox");
+
+  const nuDrive = document.getElementById("nuDrive");
+  const f0 = document.getElementById("f0");
+  const beta = document.getElementById("beta");
+
+  const forcedGroup = document.getElementById("forcedGroup");
+
+  const btnStart = document.getElementById("btnStart");
+  const btnPause = document.getElementById("btnPause");
+  const btnReset = document.getElementById("btnReset");
+
+  const btnSlow = document.getElementById("btnSlow");
+  const btnNormal = document.getElementById("btnNormal");
+  const btnFast = document.getElementById("btnFast");
+  const speedNote = document.getElementById("speedNote");
+
+  const btnMeasStart = document.getElementById("btnMeasStart");
+  const btnMeasStop = document.getElementById("btnMeasStop");
+  const btnMeasMark = document.getElementById("btnMeasMark");
+
+  const xPill = document.getElementById("xPill");
+  const badge1 = document.getElementById("badge1");
+  const badge2 = document.getElementById("badge2");
+
+  const animBox = document.getElementById("animBox");
+  const graphBox = document.getElementById("graphBox");
+  const phaseBox = document.getElementById("phaseBox");
+
+  const animCanvas = document.getElementById("animCanvas");
+  const graphCanvas = document.getElementById("graphCanvas");
+  const phaseCanvas = document.getElementById("phaseCanvas");
+
+  const btnPasteMeasured = document.getElementById("btnPasteMeasured");
+  const q6T = document.getElementById("q6_T");
+
+  // ---------- State ----------
+  const state = {
+    mode: "free", // "free" | "forced" | "compare"
+    running: false,
+    speed: 1,
+    // simulation time
+    t: 0,
+    // for forced oscillator numeric integration
+    forced: {
+      t: 0,
+      x: 0,
+      v: 0
+    },
+    // history for graph (rolling window)
+    hist: {
+      t: [],
+      xFree: [],
+      xForced: []
+    },
+    // measurement
+    meas: {
+      active: false,
+      auto: true,
+      target: "auto",
+      N: 10,
+      waitingFirst: true,
+      tStart: 0,
+      count: 0,
+      lastX: null,
+      lastV: null,
+      manualStarted: false,
+      manualTStart: 0,
+      manualCount: 0,
+      lastMeasuredT: null
+    }
+  };
+
+  const WINDOW_SEC = 15;
+
+  // ---------- Parameters (read from UI) ----------
+  const params = {
+    A: 0.20,
+    // either T or nu is "primary" depending on inputMode
+    inputMode: "T",
+    T: 1.00,
+    nu: 1.00,
+    phi0: 0.00,
+    // forced
+    nuDrive: 1.00,
+    f0: 3.00,
+    beta: 0.10
+  };
+
+  function updateDerived(){
+    // sync T and nu depending on inputMode
+    if (params.inputMode === "T"){
+      params.T = clamp(params.T, 0.2, 5);
+      params.nu = 1 / params.T;
+    } else {
+      params.nu = clamp(params.nu, 0.2, 5);
+      params.T = 1 / params.nu;
+    }
+  }
+
+  function omega0(){ return TAU / params.T; }
+  function Omega(){ return TAU * params.nuDrive; }
+
+  // ---------- UI Updates ----------
+  function updateUI(){
+    updateDerived();
+
+    setText("AVal", `${fmt(params.A, 2)} м`);
+    setText("TVal", `${fmt(params.T, 2)} с`);
+    setText("nuVal", `${fmt(params.nu, 2)} Гц`);
+    setText("phi0Val", `${fmt(params.phi0, 2)} рад`);
+
+    setText("roNu", `${fmt(params.nu, 2)} Гц`);
+    setText("roOmega", `${fmt(omega0(), 2)} рад/с`);
+
+    setText("nuDriveVal", `${fmt(params.nuDrive, 2)} Гц`);
+    setText("f0Val", `${fmt(params.f0, 2)} м/с²`);
+    setText("betaVal", `${fmt(params.beta, 2)} 1/с`);
+
+    // measurement A is just A
+    setText("meas_A", `${fmt(params.A, 2)} м`);
+
+    // hide/show boxes for T vs nu
+    periodBox.style.display = (params.inputMode === "T") ? "" : "none";
+    freqBox.style.display = (params.inputMode === "nu") ? "" : "none";
+  }
+
+  function setMode(newMode){
+    state.mode = newMode;
+
+    tabs.forEach(t => t.classList.toggle("active", t.dataset.mode === newMode));
+    tabs.forEach(t => t.setAttribute("aria-selected", (t.dataset.mode === newMode) ? "true" : "false"));
+
+    const label = (newMode === "free") ? "свободные"
+      : (newMode === "forced") ? "вынужденные"
+      : "сравнение";
+    modePill.textContent = `Режим: ${label}`;
+
+    // forced controls: enabled in forced/compare, but still visible (we keep it always visible for learning).
+    // If user is in free mode, we "soft-disable" forced group inputs.
+    const forcedEnabled = (newMode !== "free");
+    forcedGroup.style.opacity = forcedEnabled ? "1" : "0.55";
+    forcedGroup.querySelectorAll("input").forEach(el => el.disabled = !forcedEnabled);
+
+    // badges in animation
+    badge2.style.display = (newMode === "compare") ? "" : "none";
+
+    // reset measurement display (so it doesn't confuse)
+    stopMeasurement(true);
+
+    // redraw immediately
+    drawAll();
+  }
+
+  function setSpeed(s){
+    state.speed = s;
+    speedNote.textContent = `Скорость времени: ×${s}`;
+    btnSlow.classList.toggle("primary", s === 0.5);
+    btnNormal.classList.toggle("primary", s === 1);
+    btnFast.classList.toggle("primary", s === 2);
+  }
+
+  function setRunning(r){
+    state.running = r;
+    btnStart.disabled = r;
+    btnPause.disabled = !r;
+  }
+
+  // ---------- Simulation ----------
+  function resetSim(){
+    state.t = 0;
+
+    // forced: start consistent with free initial conditions
+    // x(0)=A sin(phi0), v(0)=A ω cos(phi0)
+    state.forced.t = 0;
+    state.forced.x = params.A * Math.sin(params.phi0);
+    state.forced.v = params.A * omega0() * Math.cos(params.phi0);
+
+    // clear history
+    state.hist.t.length = 0;
+    state.hist.xFree.length = 0;
+    state.hist.xForced.length = 0;
+
+    // measurement
+    stopMeasurement(true);
+
+    // update readouts
+    drawAll();
+  }
+
+  function xFreeAt(t){
+    return params.A * Math.sin(omega0() * t + params.phi0);
+  }
+  function vFreeAt(t){
+    return params.A * omega0() * Math.cos(omega0() * t + params.phi0);
+  }
+  function phiFreeAt(t){
+    return omega0() * t + params.phi0;
+  }
+
+  function stepForced(dtSim){
+    // integrate forced oscillator from state.forced.t to state.forced.t + dtSim
+    // Use fixed step for stability
+    const h = 1/240; // seconds
+    let rem = dtSim;
+
+    while (rem > 1e-9){
+      const dt = Math.min(h, rem);
+
+      const t = state.forced.t;
+      const x = state.forced.x;
+      const v = state.forced.v;
+
+      // acceleration
+      const a = params.f0 * Math.sin(Omega() * t) - 2 * params.beta * v - (omega0() * omega0()) * x;
+
+      // Euler–Cromer update: v then x
+      state.forced.v = v + a * dt;
+      state.forced.x = x + state.forced.v * dt;
+      state.forced.t = t + dt;
+
+      rem -= dt;
+    }
+  }
+
+  function pushHistory(){
+    // keep window of last WINDOW_SEC
+    const t = state.t;
+    const xf = xFreeAt(t);
+    const xFrc = state.forced.x;
+
+    state.hist.t.push(t);
+    state.hist.xFree.push(xf);
+    state.hist.xForced.push(xFrc);
+
+    // trim old points
+    while (state.hist.t.length > 2 && (t - state.hist.t[0]) > WINDOW_SEC){
+      state.hist.t.shift();
+      state.hist.xFree.shift();
+      state.hist.xForced.shift();
+    }
+    // hard cap (safety)
+    if (state.hist.t.length > 3000){
+      state.hist.t.splice(0, state.hist.t.length - 3000);
+      state.hist.xFree.splice(0, state.hist.xFree.length - 3000);
+      state.hist.xForced.splice(0, state.hist.xForced.length - 3000);
+    }
+  }
+
+  // ---------- Measurement (9.5.1.2) ----------
+  function measSignal(){
+    // decide which x, v to use for measurement
+    const target = state.meas.target;
+    let use = target;
+    if (use === "auto"){
+      // current mode: if free mode -> free, forced mode -> forced, compare -> free by default
+      use = (state.mode === "forced") ? "forced" : "free";
+    }
+
+    const t = state.t;
+    if (use === "free"){
+      return { x: xFreeAt(t), v: vFreeAt(t), label: "свободные" };
+    }
+    // forced
+    return { x: state.forced.x, v: state.forced.v, label: "вынужденные" };
+  }
+
+  function startMeasurement(auto=true){
+    state.meas.active = true;
+    state.meas.auto = auto;
+    state.meas.waitingFirst = true;
+    state.meas.count = 0;
+    state.meas.lastX = null;
+    state.meas.lastV = null;
+    state.meas.manualStarted = false;
+    state.meas.manualCount = 0;
+
+    btnMeasStart.disabled = true;
+    btnMeasStop.disabled = false;
+    btnMeasMark.disabled = false;
+
+    setText("meas_tN", "—");
+    setText("meas_T", "—");
+    setText("meas_nu", "—");
+  }
+
+  function stopMeasurement(silent=false){
+    state.meas.active = false;
+    state.meas.waitingFirst = true;
+    state.meas.count = 0;
+    state.meas.lastX = null;
+    state.meas.lastV = null;
+
+    btnMeasStart.disabled = false;
+    btnMeasStop.disabled = true;
+    btnMeasMark.disabled = true;
+
+    if (!silent){
+      // keep results visible
+    }
+  }
+
+  function finishMeasurement(tN){
+    const N = state.meas.N;
+    const Tm = tN / N;
+    const num = 1 / Tm;
+
+    state.meas.lastMeasuredT = Tm;
+
+    setText("meas_tN", `${fmt(tN, 3)} с`);
+    setText("meas_T", `${fmt(Tm, 3)} с`);
+    setText("meas_nu", `${fmt(num, 3)} Гц`);
+
+    stopMeasurement(true);
+  }
+
+  function detectAutoCrossing(){
+    if (!state.meas.active || !state.meas.auto) return;
+
+    const sig = measSignal();
+    const x = sig.x;
+    const v = sig.v;
+
+    if (state.meas.lastX === null){
+      state.meas.lastX = x;
+      state.meas.lastV = v;
+      return;
+    }
+
+    const prevX = state.meas.lastX;
+    const prevV = state.meas.lastV;
+
+    // Upward crossing through equilibrium: prevX < 0 and x >= 0 and derivative positive
+    const upward = (prevX < 0 && x >= 0 && v > 0);
+
+    if (upward){
+      if (state.meas.waitingFirst){
+        state.meas.waitingFirst = false;
+        state.meas.tStart = state.t;
+        state.meas.count = 0;
+      } else {
+        state.meas.count += 1;
+        if (state.meas.count >= state.meas.N){
+          const tN = state.t - state.meas.tStart;
+          finishMeasurement(tN);
+        }
+      }
+    }
+
+    state.meas.lastX = x;
+    state.meas.lastV = v;
+  }
+
+  function manualMark(){
+    if (!state.meas.active) return;
+
+    // Manual: first mark = start, then count N marks for N periods
+    if (!state.meas.manualStarted){
+      state.meas.manualStarted = true;
+      state.meas.manualTStart = state.t;
+      state.meas.manualCount = 0;
+      return;
+    }
+
+    state.meas.manualCount += 1;
+    if (state.meas.manualCount >= state.meas.N){
+      const tN = state.t - state.meas.manualTStart;
+      finishMeasurement(tN);
+    }
+  }
+
+  // ---------- Drawing ----------
+  let animSize = { wCss: 0, hCss: 0 };
+  let graphSize = { wCss: 0, hCss: 0 };
+  let phaseSize = { wCss: 0, hCss: 0 };
+
+  function resizeAll(){
+    // animation canvas height responsive:
+    const animH = Math.min(420, Math.max(260, window.innerHeight * 0.45));
+    animSize = resizeCanvasToBox(animCanvas, animBox, animH);
+
+    const graphH = 220;
+    graphSize = resizeCanvasToBox(graphCanvas, graphBox, graphH);
+
+    const phaseH = 220;
+    phaseSize = resizeCanvasToBox(phaseCanvas, phaseBox, phaseH);
+
+    drawAll();
+  }
+
+  function clear(ctx, w, h){
+    ctx.clearRect(0, 0, w, h);
+  }
+
+  function drawAll(){
+    drawAnimation();
+    drawGraph();
+    drawPhase();
+    updateReadouts();
+  }
+
+  function updateReadouts(){
+    const t = state.t;
+
+    const xf = xFreeAt(t);
+    const xfrc = state.forced.x;
+
+    const mode = state.mode;
+    let xNow = xf;
+    if (mode === "forced") xNow = xfrc;
+
+    xPill.textContent = `x = ${fmtSmart(xNow)} м`;
+
+    // badges
+    badge1.textContent = (mode === "forced")
+      ? `Вынужденные: x = ${fmtSmart(xfrc)} м`
+      : `Свободные: x = ${fmtSmart(xf)} м`;
+
+    if (mode === "compare"){
+      badge1.textContent = `Свободные: x = ${fmtSmart(xf)} м`;
+      badge2.textContent = `Вынужденные: x = ${fmtSmart(xfrc)} м`;
+    }
+
+    setText("roTime", `${fmt(t, 2)} с`);
+
+    // phase readout: show free phase for free/compare, drive phase for forced (and show free phase too on canvas)
+    const phi = (mode === "forced") ? (Omega() * t) : phiFreeAt(t);
+    setText("roPhi", `${fmt(phi, 2)} рад`);
+  }
+
+  function drawSpringMass(ctx, centerX, topY, boxW, boxH, xMeters, label, showForceArrow, forcePhase){
+    // coordinate system: y increases downward
+    // Map x (m) to pixels
+    const maxA = 0.30;
+    const usable = boxH * 0.45;
+    const scale = usable / maxA;
+
+    const yEquil = topY + boxH * 0.55;
+    const y = yEquil + xMeters * scale;
+
+    // visuals
+    const anchorY = topY + 20;
+    const anchorX = centerX;
+
+    // background guide lines
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,0,0,0.10)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(centerX - boxW*0.35, yEquil);
+    ctx.lineTo(centerX + boxW*0.35, yEquil);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // label
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.70)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText(label, centerX - boxW*0.35, topY + 18);
+    ctx.restore();
+
+    // draw anchor (ceiling)
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,0,0,0.18)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(centerX - boxW*0.22, anchorY);
+    ctx.lineTo(centerX + boxW*0.22, anchorY);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.beginPath();
+    ctx.arc(anchorX, anchorY, 4, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    // draw spring: zig-zag from anchorY to massTopY
+    const massW = 56;
+    const massH = 48;
+    const massTopY = y - massH/2;
+    const massX = centerX - massW/2;
+
+    const springTop = anchorY + 6;
+    const springBottom = massTopY - 6;
+
+    const coils = 10;
+    ctx.save();
+    ctx.strokeStyle = "rgba(30,108,255,0.65)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(anchorX, springTop);
+
+    const amp = 14;
+    for (let i=1; i<=coils; i++){
+      const p = i / coils;
+      const yy = springTop + (springBottom - springTop) * p;
+      const xx = anchorX + (i % 2 === 0 ? -amp : amp);
+      ctx.lineTo(xx, yy);
+    }
+    ctx.lineTo(anchorX, springBottom);
+    ctx.stroke();
+    ctx.restore();
+
+    // draw mass
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.strokeStyle = "rgba(0,0,0,0.20)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, massX, y - massH/2, massW, massH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // tiny shine
+    ctx.fillStyle = "rgba(30,108,255,0.10)";
+    roundRect(ctx, massX+6, y - massH/2 + 6, massW-12, 10, 8);
+    ctx.fill();
+
+    // x text
+    ctx.fillStyle = "rgba(0,0,0,0.70)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText(`x = ${fmtSmart(xMeters)} м`, massX + 8, y + 4);
+
+    ctx.restore();
+
+    // displacement arrow
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(centerX + boxW*0.28, yEquil);
+    ctx.lineTo(centerX + boxW*0.28, y);
+    ctx.stroke();
+
+    // arrow head
+    const dir = (y >= yEquil) ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(centerX + boxW*0.28, y);
+    ctx.lineTo(centerX + boxW*0.28 - 6, y - 8*dir);
+    ctx.lineTo(centerX + boxW*0.28 + 6, y - 8*dir);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fill();
+
+    // label x
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText("x", centerX + boxW*0.28 + 10, (y+yEquil)/2);
+    ctx.restore();
+
+    // amplitude ruler
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,0,0,0.18)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const rulerX = centerX - boxW*0.28;
+    ctx.moveTo(rulerX, yEquil - params.A*scale);
+    ctx.lineTo(rulerX, yEquil + params.A*scale);
+    ctx.stroke();
+
+    // ticks
+    for (let k=-4;k<=4;k++){
+      const yy = yEquil + k*(params.A*scale/4);
+      ctx.beginPath();
+      ctx.moveTo(rulerX-8, yy);
+      ctx.lineTo(rulerX+8, yy);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText(`A = ${fmt(params.A,2)} м`, rulerX - 2, yEquil - params.A*scale - 10);
+    ctx.restore();
+
+    // external force arrow (for forced)
+    if (showForceArrow){
+      const phase = forcePhase % TAU;
+      const s = Math.sin(phase);
+      const arrowLen = 40 + 20 * s; // animated
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,59,106,0.75)";
+      ctx.fillStyle = "rgba(255,59,106,0.75)";
+      ctx.lineWidth = 3;
+
+      const ax = massX + massW + 22;
+      const ay = y;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax, ay + arrowLen);
+      ctx.stroke();
+
+      // head
+      ctx.beginPath();
+      ctx.moveTo(ax, ay + arrowLen);
+      ctx.lineTo(ax - 8, ay + arrowLen - 10);
+      ctx.lineTo(ax + 8, ay + arrowLen - 10);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText("внешняя сила", ax - 22, ay - 16);
+      ctx.restore();
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr, y);
+    ctx.arcTo(x+w, y, x+w, y+h, rr);
+    ctx.arcTo(x+w, y+h, x, y+h, rr);
+    ctx.arcTo(x, y+h, x, y, rr);
+    ctx.arcTo(x, y, x+w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawAnimation(){
+    const ctx = animCanvas.getContext("2d");
+    const W = animSize.wCss;
+    const H = animSize.hCss;
+
+    clear(ctx, W, H);
+
+    // soft background
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.0)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    const t = state.t;
+    const xF = xFreeAt(t);
+    const xFor = state.forced.x;
+
+    if (state.mode === "compare"){
+      // draw two systems side by side
+      const half = W/2;
+
+      drawSpringMass(ctx, half*0.5, 10, half, H-20, xF, "Свободные", false, 0);
+      drawSpringMass(ctx, half*1.5, 10, half, H-20, xFor, "Вынужденные", true, Omega()*t);
+
+      // divider
+      ctx.save();
+      ctx.strokeStyle = "rgba(0,0,0,0.10)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(W/2, 12);
+      ctx.lineTo(W/2, H-12);
+      ctx.stroke();
+      ctx.restore();
+    } else if (state.mode === "forced"){
+      drawSpringMass(ctx, W*0.5, 10, W, H-20, xFor, "Вынужденные", true, Omega()*t);
+    } else {
+      drawSpringMass(ctx, W*0.5, 10, W, H-20, xF, "Свободные", false, 0);
+    }
+  }
+
+  function drawGraph(){
+    const ctx = graphCanvas.getContext("2d");
+    const W = graphSize.wCss;
+    const H = graphSize.hCss;
+
+    clear(ctx, W, H);
+
+    // axis padding
+    const padL = 42, padR = 10, padT = 10, padB = 28;
+    const x0 = padL, y0 = padT;
+    const w = W - padL - padR;
+    const h = H - padT - padB;
+
+    // background
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    // compute time window
+    const tMax = state.t;
+    const tMin = tMax - WINDOW_SEC;
+
+    // y range based on amplitude
+    const A = Math.max(0.01, params.A);
+    const yMin = -A * 1.15;
+    const yMax =  A * 1.15;
+
+    function X(t){ return x0 + (t - tMin) / (tMax - tMin) * w; }
+    function Y(x){ return y0 + (yMax - x) / (yMax - yMin) * h; }
+
+    // grid
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,0,0,0.06)";
+    ctx.lineWidth = 1;
+
+    for (let i=0;i<=5;i++){
+      const yy = y0 + i*(h/5);
+      ctx.beginPath();
+      ctx.moveTo(x0, yy);
+      ctx.lineTo(x0+w, yy);
+      ctx.stroke();
+    }
+
+    // vertical grid at 3s steps
+    const step = 3;
+    const first = Math.ceil(tMin/step)*step;
+    for (let tt=first; tt<=tMax; tt+=step){
+      const xx = X(tt);
+      ctx.beginPath();
+      ctx.moveTo(xx, y0);
+      ctx.lineTo(xx, y0+h);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // axes
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,0,0,0.18)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0, y0+h);
+    ctx.lineTo(x0+w, y0+h);
+    ctx.stroke();
+    ctx.restore();
+
+    // amplitude lines
+    ctx.save();
+    ctx.strokeStyle = "rgba(30,108,255,0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6,6]);
+    ctx.beginPath(); ctx.moveTo(x0, Y(A)); ctx.lineTo(x0+w, Y(A)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0, Y(-A)); ctx.lineTo(x0+w, Y(-A)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // period markers (at multiples of T) - show at least one period
+    ctx.save();
+    ctx.strokeStyle = "rgba(30,108,255,0.22)";
+    ctx.lineWidth = 1;
+    const T = params.T;
+    const start = Math.floor(tMin / T) * T;
+    for (let tt=start; tt<=tMax; tt+=T){
+      if (tt < tMin) continue;
+      const xx = X(tt);
+      ctx.beginPath();
+      ctx.moveTo(xx, y0);
+      ctx.lineTo(xx, y0+h);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // draw signals
+    const tArr = state.hist.t;
+    const xFreeArr = state.hist.xFree;
+    const xForcedArr = state.hist.xForced;
+
+    const showFree = (state.mode !== "forced"); // free or compare
+    const showForced = (state.mode !== "free"); // forced or compare
+
+    function drawLine(xArr, color){
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let started = false;
+      for (let i=0;i<tArr.length;i++){
+        const tt = tArr[i];
+        if (tt < tMin) continue;
+        const xx = X(tt);
+        const yy = Y(xArr[i]);
+        if (!started){
+          ctx.moveTo(xx, yy);
+          started = true;
+        } else {
+          ctx.lineTo(xx, yy);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (showFree){
+      drawLine(xFreeArr, "rgba(30,108,255,0.90)");
+    }
+    if (showForced){
+      drawLine(xForcedArr, "rgba(255,59,106,0.85)");
+    }
+
+    // labels
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.70)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText("x (м)", 8, 16);
+    ctx.fillText("t (с)", W - 42, H - 10);
+
+    // legend in compare
+    if (state.mode === "compare"){
+      const lx = x0 + 10, ly = y0 + 14;
+      ctx.fillStyle = "rgba(30,108,255,0.90)";
+      ctx.fillRect(lx, ly-9, 14, 4);
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillText("свободные", lx+20, ly-5);
+
+      ctx.fillStyle = "rgba(255,59,106,0.85)";
+      ctx.fillRect(lx+95, ly-9, 14, 4);
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillText("вынужденные", lx+115, ly-5);
+    }
+    ctx.restore();
+
+    // y tick labels
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText(fmt(A,2), 6, Y(A)+4);
+    ctx.fillText("0", 16, Y(0)+4);
+    ctx.fillText(fmt(-A,2), 6, Y(-A)+4);
+    ctx.restore();
+  }
+
+  function drawPhase(){
+    const ctx = phaseCanvas.getContext("2d");
+    const W = phaseSize.wCss;
+    const H = phaseSize.hCss;
+    clear(ctx, W, H);
+
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    const cx = W/2, cy = H/2;
+    const R = Math.min(W, H) * 0.34;
+
+    // circle
+    ctx.save();
+    ctx.strokeStyle = "rgba(0,0,0,0.15)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TAU);
+    ctx.stroke();
+
+    // axes
+    ctx.strokeStyle = "rgba(0,0,0,0.10)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - R - 10, cy);
+    ctx.lineTo(cx + R + 10, cy);
+    ctx.moveTo(cx, cy - R - 10);
+    ctx.lineTo(cx, cy + R + 10);
+    ctx.stroke();
+    ctx.restore();
+
+    const t = state.t;
+
+    // free phase
+    const phi = phiFreeAt(t);
+    const ph = ((phi % TAU) + TAU) % TAU;
+
+    function drawPhasor(angle, color, label, offsetY){
+      const x = cx + R * Math.cos(angle - Math.PI/2);
+      const y = cy + R * Math.sin(angle - Math.PI/2);
+
+      // arrow
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+
+      // point
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, TAU);
+      ctx.fill();
+
+      // label
+      ctx.fillStyle = "rgba(0,0,0,0.70)";
+      ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+      ctx.fillText(label, 10, 18 + offsetY);
+      ctx.fillStyle = color;
+      ctx.fillRect(10, 24 + offsetY, 18, 4);
+      ctx.restore();
+    }
+
+    if (state.mode === "forced"){
+      // In forced mode: show drive phase (Ωt) as "главная" и free phase as reference (still useful)
+      const drive = ((Omega()*t) % TAU + TAU) % TAU;
+      drawPhasor(drive, "rgba(255,59,106,0.85)", `φ_вын = Ωt = ${fmt(Omega()*t,2)} рад`, 0);
+      drawPhasor(ph, "rgba(30,108,255,0.70)", `φ = ωt+φ₀ = ${fmt(phi,2)} рад`, 20);
+    } else if (state.mode === "compare"){
+      const drive = ((Omega()*t) % TAU + TAU) % TAU;
+      drawPhasor(ph, "rgba(30,108,255,0.90)", `Свободные: φ = ${fmt(phi,2)} рад`, 0);
+      drawPhasor(drive, "rgba(255,59,106,0.85)", `Воздействие: Ωt = ${fmt(Omega()*t,2)} рад`, 20);
+    } else {
+      drawPhasor(ph, "rgba(30,108,255,0.90)", `φ = ωt+φ₀ = ${fmt(phi,2)} рад`, 0);
+    }
+
+    // small hint
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.55)";
+    ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText("Фаза измеряется в радианах", 10, H - 14);
+    ctx.restore();
+  }
+
+  // ---------- Tasks check ----------
+  function setFeedback(id, ok, msg){
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.toggle("good", ok);
+    el.classList.toggle("bad", !ok);
+  }
+
+  function relClose(a, b, rel=0.02, abs=1e-6){
+    const diff = Math.abs(a-b);
+    return diff <= Math.max(abs, rel*Math.max(1, Math.abs(b)));
+  }
+
+  function checkTasks(which){
+    updateDerived();
+
+    if (which === "q1"){
+      const v = document.querySelector('input[name="q1opt"]:checked')?.value;
+      const ok = (v === "free");
+      setFeedback("q1fb", ok, ok ? "Верно: это свободные колебания." : "Неверно: здесь нет внешнего периодического воздействия, значит колебания свободные.");
+    }
+
+    if (which === "q2"){
+      const v = document.querySelector('input[name="q2opt"]:checked')?.value;
+      const ok = (v === "forced");
+      setFeedback("q2fb", ok, ok ? "Верно: воздействие двигателя периодически “толкает” систему → вынужденные." : "Неверно: здесь есть внешняя периодическая причина (двигатель), значит это вынужденные.");
+    }
+
+    if (which === "q3"){
+      const ansNu = parseFloat(document.getElementById("q3_nu").value);
+      const ansOm = parseFloat(document.getElementById("q3_omega").value);
+      const nu = params.nu;
+      const om = omega0();
+      const ok = Number.isFinite(ansNu) && Number.isFinite(ansOm) && relClose(ansNu, nu, 0.02) && relClose(ansOm, om, 0.02);
+      setFeedback("q3fb", ok, ok ? `Верно! ν≈${fmt(nu,2)} Гц, ω≈${fmt(om,2)} рад/с.` : `Проверьте: ν=1/T и ω=2π/T. Сейчас ν≈${fmt(nu,2)}, ω≈${fmt(om,2)}.`);
+    }
+
+    if (which === "q4"){
+      const ansT = parseFloat(document.getElementById("q4_T").value);
+      const ansOm = parseFloat(document.getElementById("q4_omega").value);
+      const T = params.T;
+      const om = omega0();
+      const ok = Number.isFinite(ansT) && Number.isFinite(ansOm) && relClose(ansT, T, 0.02) && relClose(ansOm, om, 0.02);
+      setFeedback("q4fb", ok, ok ? `Верно! T≈${fmt(T,2)} с, ω≈${fmt(om,2)} рад/с.` : `Проверьте: T=1/ν и ω=2πν. Сейчас T≈${fmt(T,2)}, ω≈${fmt(om,2)}.`);
+    }
+
+    if (which === "q5"){
+      const v = document.querySelector('input[name="q5opt"]:checked')?.value;
+      const ok = (v === "faster");
+      setFeedback("q5fb", ok, ok ? "Верно: ω больше → колебания быстрее → период меньше, амплитуда не меняется." : "Неверно: ω отвечает за “скорость” колебаний. A остаётся прежней, если её не менять.");
+    }
+
+    if (which === "q6"){
+      const ansT = parseFloat(document.getElementById("q6_T").value);
+      const Tset = params.T;
+
+      if (!Number.isFinite(ansT)){
+        setFeedback("q6fb", false, "Введите измеренный T (число).");
+        return;
+      }
+
+      // allow 5% error (experiment)
+      const ok = relClose(ansT, Tset, 0.05, 0.03);
+      setFeedback("q6fb", ok,
+        ok ? `Отлично: измерение близко к заданному T≈${fmt(Tset,3)} с.` :
+             `Есть заметная разница. Проверьте: измеряйте по N=10–20, начинайте/заканчивайте на одинаковом событии (например, переход через равновесие вверх). Заданное T≈${fmt(Tset,3)} с.`
+      );
+    }
+  }
+
+  // ---------- RAF loop ----------
+  let lastTS = null;
+
+  function frame(ts){
+    if (lastTS === null) lastTS = ts;
+    const dtReal = clamp((ts - lastTS)/1000, 0, 0.05);
+    lastTS = ts;
+
+    if (state.running){
+      const dtSim = dtReal * state.speed;
+
+      state.t += dtSim;
+
+      // keep forced time aligned (integrate the same dtSim)
+      stepForced(dtSim);
+
+      // history for graph
+      pushHistory();
+
+      // measurement detection (auto)
+      detectAutoCrossing();
+    }
+
+    drawAll();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Event Wiring ----------
+  tabs.forEach(btn => {
+    btn.addEventListener("click", () => setMode(btn.dataset.mode));
+  });
+
+  amp.addEventListener("input", () => {
+    params.A = parseFloat(amp.value);
+    updateUI();
+    // update forced initial state gently only if time near 0 or after reset? Here we won't disturb running.
+    drawAll();
+  });
+
+  period.addEventListener("input", () => {
+    params.T = parseFloat(period.value);
+    params.inputMode = "T";
+    updateUI();
+  });
+
+  freq.addEventListener("input", () => {
+    params.nu = parseFloat(freq.value);
+    params.inputMode = "nu";
+    updateUI();
+  });
+
+  document.querySelectorAll('input[name="inputMode"]').forEach(r => {
+    r.addEventListener("change", () => {
+      params.inputMode = getChecked("inputMode");
+      // sync slider value in the other box so UI stays consistent
+      updateDerived();
+      period.value = params.T;
+      freq.value = params.nu;
+      updateUI();
+    });
+  });
+
+  phi0.addEventListener("input", () => {
+    params.phi0 = parseFloat(phi0.value);
+    updateUI();
+  });
+
+  nuDrive.addEventListener("input", () => {
+    params.nuDrive = parseFloat(nuDrive.value);
+    updateUI();
+  });
+
+  f0.addEventListener("input", () => {
+    params.f0 = parseFloat(f0.value);
+    updateUI();
+  });
+
+  beta.addEventListener("input", () => {
+    params.beta = parseFloat(beta.value);
+    updateUI();
+  });
+
+  btnStart.addEventListener("click", () => {
+    // if starting from t=0, ensure forced starts consistent
+    if (state.t === 0){
+      state.forced.x = params.A * Math.sin(params.phi0);
+      state.forced.v = params.A * omega0() * Math.cos(params.phi0);
+      state.forced.t = 0;
+      pushHistory(); // one initial sample
+    }
+    setRunning(true);
+  });
+
+  btnPause.addEventListener("click", () => setRunning(false));
+  btnReset.addEventListener("click", () => {
+    setRunning(false);
+    resetSim();
+  });
+
+  btnSlow.addEventListener("click", () => setSpeed(0.5));
+  btnNormal.addEventListener("click", () => setSpeed(1));
+  btnFast.addEventListener("click", () => setSpeed(2));
+
+  // measurement target
+  document.querySelectorAll('input[name="measTarget"]').forEach(r => {
+    r.addEventListener("change", () => {
+      state.meas.target = getChecked("measTarget") || "auto";
+    });
+  });
+
+  // N selection
+  document.querySelectorAll('input[name="N"]').forEach(r => {
+    r.addEventListener("change", () => {
+      state.meas.N = parseInt(getChecked("N") || "10", 10);
+      setText("NVal", String(state.meas.N));
+    });
+  });
+
+  btnMeasStart.addEventListener("click", () => {
+    // auto measurement
+    state.meas.target = getChecked("measTarget") || "auto";
+    state.meas.N = parseInt(getChecked("N") || "10", 10);
+    setText("NVal", String(state.meas.N));
+    startMeasurement(true);
+  });
+
+  btnMeasStop.addEventListener("click", () => stopMeasurement(false));
+
+  btnMeasMark.addEventListener("click", () => {
+    if (!state.meas.active){
+      // start manual measurement if not active
+      state.meas.target = getChecked("measTarget") || "auto";
+      state.meas.N = parseInt(getChecked("N") || "10", 10);
+      setText("NVal", String(state.meas.N));
+      startMeasurement(false);
+    }
+    manualMark();
+  });
+
+  // prevent scroll on iOS when touching canvases
+  [animBox, graphBox, phaseBox].forEach(box => {
+    box.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  });
+
+  // tasks buttons
+  document.querySelectorAll("button[data-check]").forEach(btn => {
+    btn.addEventListener("click", () => checkTasks(btn.dataset.check));
+  });
+
+  btnPasteMeasured.addEventListener("click", () => {
+    if (state.meas.lastMeasuredT !== null){
+      q6T.value = fmt(state.meas.lastMeasuredT, 3);
+    }
+  });
+
+  // window resize
+  window.addEventListener("resize", resizeAll);
+  window.addEventListener("orientationchange", () => setTimeout(resizeAll, 150));
+
+  // ---------- Init ----------
+  // default parameter sync
+  params.A = parseFloat(amp.value);
+  params.T = parseFloat(period.value);
+  params.nu = 1 / params.T;
+  params.phi0 = parseFloat(phi0.value);
+  params.nuDrive = parseFloat(nuDrive.value);
+  params.f0 = parseFloat(f0.value);
+  params.beta = parseFloat(beta.value);
+
+  updateUI();
+  setMode("free");
+  setSpeed(1);
+  resetSim();
+  resizeAll();
+
+  // first history point (so graph isn't empty)
+  pushHistory();
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
